@@ -18,26 +18,32 @@ flowchart LR
 ```
 
 ## Key Engineering Highlights
-- **Real Web-Scraped Data (Zero Pre-built Datasets):** Polite, rate-limited, retry-enabled scrapers collecting 1,600+ live job postings across multiple public feeds, parsing raw HTML into clean text with deterministic fingerprint deduplication.
+- **Real Web-Scraped Data (Zero Pre-built Datasets):** Polite, rate-limited, retry-enabled scrapers collecting 4,600+ live job postings across 4 public feeds (`Arbeitnow`, `WeWorkRemotely RSS`, `Jobicy`, `Remotive`), parsing raw HTML/XML into clean text with deterministic fingerprint deduplication.
 - **Automated Data Quality & Leakage Prevention:** Strict **Pandera** schema validation on raw and processed datasets; structured website tags used to derive ground-truth `role_category` labels are explicitly dropped before modeling to eliminate data leakage.
 - **Training-Serving Skew Prevention:** Custom `TextStatsTransformer`, `TfidfVectorizer` (word + bigram), and `TruncatedSVD` (LSA) are encapsulated inside a single `scikit-learn Pipeline` artifact.
-- **Experiment Tracking & Champion/Challenger Gate:** 5-fold Stratified Cross-Validation comparing **Logistic Regression**, **HistGradientBoosting**, and **XGBoost**, followed by **Optuna** tuning. All metrics, confusion matrices, classification reports, and model signatures are logged to **MLflow** and promoted to `@champion` only if exceeding the quality gate.
+- **Experiment Tracking & Champion/Challenger Gate:** 5-fold Stratified Cross-Validation comparing **Logistic Regression**, **Calibrated LinearSVC**, **HistGradientBoosting**, and **XGBoost**, followed by **Optuna** tuning. All metrics, confusion matrices, classification reports, and model signatures are logged to **MLflow** and promoted to `@champion` only if exceeding the quality gate.
 - **Production Serving & Observability:** Containerized **FastAPI** (`/predict`, `/predict/batch`, `/health`, `/metrics`), interactive **Streamlit** demo UI, **Prometheus** scraping, statistical **Data & NLP Vocabulary Drift** reporting (`KS-test`, `PSI`, `TVD`, `OOV rate`), and **GitHub Actions CI/CD/CT**.
 
 ---
 
-## Model Benchmark Results
+## Model Benchmark Results (v2 — Data-Centric Optimization)
 
-Evaluated on **1,554 cleaned live job postings** (1,243 train / 311 stratified test) across 5 role categories (`data_ai`, `devops_cloud`, `software_engineering`, `product_design`, `other`) with class imbalance handling (`class_weight="balanced"`):
+Evaluated on **4,242 cleaned live job postings** (3,393 train / 849 stratified test) across 5 role categories (`data_ai`, `devops_cloud`, `software_engineering`, `product_design`, `other`) with class imbalance handling:
 
 | Run Name | Feature Representation | CV Macro-F1 | Test Macro-F1 | Test Weighted-F1 | Test Accuracy |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **`baseline_logistic_regression` (`@champion`)** | Sparse TF-IDF (1-2 gram) + Text Stats | **0.5984** | **0.6064** | 0.6362 | 0.6334 |
-| `baseline_xgboost` | TF-IDF + TruncatedSVD (LSA) + Text Stats | 0.5797 | 0.5986 | **0.6876** | **0.6945** |
-| `baseline_hist_gradient_boosting` | TF-IDF + TruncatedSVD (LSA) + Text Stats | 0.5456 | 0.5923 | 0.6787 | 0.6881 |
-| `tuned_logistic_regression` (Optuna 20 trials) | Sparse TF-IDF (1-2 gram) + Text Stats | 0.6179 | 0.5814 | 0.6296 | 0.6302 |
+| **`baseline_xgboost` (`@champion` v2)** | TF-IDF + TruncatedSVD (LSA) + Text Stats | 0.6531 | **0.6814** | **0.7348** | **0.7350** |
+| `tuned_xgboost` (Optuna 20 trials) | TF-IDF + TruncatedSVD (LSA) + Text Stats | **0.6661** | 0.6702 | 0.7275 | 0.7279 |
+| `baseline_hist_gradient_boosting` | TF-IDF + TruncatedSVD (LSA) + Text Stats | 0.6504 | 0.6617 | 0.7247 | 0.7267 |
+| `baseline_logistic_regression` | Word + Char (3-5) TF-IDF + Weighted Title | 0.6260 | 0.6455 | 0.7126 | 0.7091 |
+| `baseline_linear_svc` (Calibrated) | Word + Char (3-5) TF-IDF + Weighted Title | 0.6109 | 0.6165 | 0.6947 | 0.7020 |
 
-> **Insight:** While Optuna improved 5-fold CV Macro-F1 to `0.6179`, it slightly overfit on the holdout test split (`0.5814`). The automated Champion/Challenger gate selected `baseline_logistic_regression` (`0.6064 >= 0.58`) and registered it as `job-role-classifier` v1 (`@champion`).
+### Iterative Improvement (v1 -> v2)
+By expanding live scraping from 3 to 4 sources (`1,554` -> `4,242` cleaned rows), removing unlabeled noise from the `other` class, adding bilingual keyword mapping, and weighting title n-grams:
+- **Test Macro-F1:** `0.6064` -> **`0.6814`** (**+7.50%**)
+- **Test Weighted-F1:** `0.6362` -> **`0.7348`** (**+9.86%**)
+- **Test Accuracy:** `63.34%` -> **`73.50%`** (**+10.16%**)
+- Automatically promoted from `job-role-classifier` v1 (`LogisticRegression`) to **v2 (`XGBoost`, `@champion`)** in MLflow Model Registry.
 
 ---
 
