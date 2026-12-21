@@ -32,3 +32,14 @@ stages:
       - models/metrics.json:
           cache: false
 
+  monitor:
+    cmd: python -m src.monitoring.drift --config configs/config.yaml
+    deps:
+      - src/monitoring/
+      - data/reference/reference_data.parquet
+      - data/processed/test.parquet
+      - configs/config.yaml
+    metrics:
+      - monitoring/reports/drift_report.json:
+          cache: false
+
