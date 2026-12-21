@@ -1,0 +1,32 @@
+FROM python:3.10-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Install minimal runtime dependencies for FastAPI serving + scikit-learn inference
+RUN pip install --no-cache-dir \
+    "fastapi>=0.111.0,<1.0.0" \
+    "uvicorn[standard]>=0.30.0,<1.0.0" \
+    "pydantic>=2.7.0,<3.0.0" \
+    "scikit-learn>=1.5.0,<1.7.0" \
+    "xgboost>=2.0.0,<3.0.0" \
+    "pandas>=2.2.0,<3.0.0" \
+    "numpy>=1.26.0,<2.2.0" \
+    "joblib>=1.4.0,<2.0.0" \
+    "prometheus-client>=0.20.0,<1.0.0" \
+    "pyyaml>=6.0.1,<7.0.0"
+
+COPY src ./src
+COPY configs ./configs
+COPY models ./models
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" || exit 1
+
+CMD ["uvicorn", "src.serving.api:app", "--host", "0.0.0.0", "--port", "8000"]
+
