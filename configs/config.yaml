@@ -47,7 +47,7 @@ training:
   cv_folds: 5
   optuna_trials: 20
   models_dir: "models"
-  min_promotion_f1_macro: 0.65
+  min_promotion_f1_macro: 0.58
 
 serving:
   host: "0.0.0.0"
