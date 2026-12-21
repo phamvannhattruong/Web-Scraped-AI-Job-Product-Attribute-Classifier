@@ -32,9 +32,15 @@ jobs:
       - name: Train & evaluate models
         run: python -m src.models.train --config configs/config.yaml
 
-      - name: Upload evaluation metrics artifact
+      - name: Run data & vocabulary drift monitoring
+        run: python -m src.monitoring.drift --config configs/config.yaml
+
+      - name: Upload evaluation and drift artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: training-metrics
-          path: models/metrics.json
+          name: training-and-drift-reports
+          path: |
+            models/metrics.json
+            monitoring/reports/drift_report.json
+            monitoring/reports/drift_report.html
 
