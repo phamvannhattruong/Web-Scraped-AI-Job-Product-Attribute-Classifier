@@ -1,0 +1,56 @@
+project:
+  name: "job-attribute-classifier"
+  random_state: 42
+
+scraper:
+  user_agent: "JobAttributeClassifierBot/0.1 (Educational MLOps Portfolio Project; respectful rate-limited scraper)"
+  timeout_seconds: 20.0
+  request_delay_seconds: 1.0
+  max_retries: 3
+  sources:
+    remotive:
+      enabled: true
+      url: "https://remotive.com/api/remote-jobs"
+      limit: 500
+    arbeitnow:
+      enabled: true
+      url: "https://www.arbeitnow.com/api/job-board-api"
+      max_pages: 5
+    jobicy:
+      enabled: true
+      url: "https://jobicy.com/api/v2/remote-jobs"
+      count: 100
+  output_dir: "data/raw"
+
+validation:
+  min_records: 50
+  min_title_length: 3
+  min_description_length: 30
+  max_null_ratio: 0.20
+
+preprocessing:
+  processed_dir: "data/processed"
+  reference_dir: "data/reference"
+  test_size: 0.2
+  target_column: "role_category"
+  allowed_roles:
+    - "data_ai"
+    - "software_engineering"
+    - "devops_cloud"
+    - "product_design"
+    - "other"
+
+training:
+  mlflow_tracking_uri: "sqlite:///mlflow.db"
+  experiment_name: "job-role-classification"
+  registered_model_name: "job-role-classifier"
+  cv_folds: 5
+  optuna_trials: 20
+  models_dir: "models"
+  min_promotion_f1_macro: 0.65
+
+serving:
+  host: "0.0.0.0"
+  port: 8000
+  model_path: "models/champion_pipeline.joblib"
+
