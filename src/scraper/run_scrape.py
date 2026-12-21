@@ -9,7 +9,12 @@ from typing import Any
 import pandas as pd
 
 from src.scraper.base import BaseScraper, JobRecord
-from src.scraper.sources import ArbeitnowScraper, JobicyScraper, RemotiveScraper
+from src.scraper.sources import (
+    ArbeitnowScraper,
+    JobicyScraper,
+    RemotiveScraper,
+    WeWorkRemotelyRSSScraper,
+)
 from src.utils.config import load_config, setup_logging
 
 logger = logging.getLogger(__name__)
@@ -39,6 +44,10 @@ def build_scrapers(scraper_cfg: dict[str, Any]) -> list[BaseScraper]:
     if sources_cfg.get("jobicy", {}).get("enabled", False):
         cfg = sources_cfg["jobicy"]
         scrapers.append(JobicyScraper(url=cfg["url"], count=int(cfg.get("count", 100)), **common_kwargs))
+
+    if sources_cfg.get("weworkremotely", {}).get("enabled", False):
+        cfg = sources_cfg["weworkremotely"]
+        scrapers.append(WeWorkRemotelyRSSScraper(feeds=list(cfg.get("feeds", [])), **common_kwargs))
 
     return scrapers
 
