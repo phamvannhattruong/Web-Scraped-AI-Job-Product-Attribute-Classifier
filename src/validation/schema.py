@@ -8,7 +8,11 @@ def get_raw_jobs_schema(min_title_length: int = 3) -> DataFrameSchema:
     return DataFrameSchema(
         columns={
             "job_id": Column(str, nullable=False, checks=Check.str_length(min_value=1)),
-            "source": Column(str, nullable=False, checks=Check.isin(["remotive", "arbeitnow", "jobicy"])),
+            "source": Column(
+                str,
+                nullable=False,
+                checks=Check.isin(["remotive", "arbeitnow", "jobicy", "weworkremotely"]),
+            ),
             "title": Column(str, nullable=False, checks=Check.str_length(min_value=min_title_length)),
             "company": Column(str, nullable=True),
             "location": Column(str, nullable=True),

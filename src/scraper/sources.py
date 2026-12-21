@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
+import xml.etree.ElementTree as ET
 from typing import Any
 
 from src.scraper.base import BaseScraper, JobRecord, html_to_text, make_job_fingerprint
@@ -150,5 +151,65 @@ class JobicyScraper(BaseScraper):
                     published_at=str(item.get("pubDate") or "").strip(),
                 )
             )
+        return records
+
+
+class WeWorkRemotelyRSSScraper(BaseScraper):
+    """Scraper for categorized WeWorkRemotely RSS feeds."""
+
+    source_name = "weworkremotely"
+
+    def __init__(self, feeds: list[dict[str, str]], **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.feeds = feeds
+
+    def scrape(self) -> list[JobRecord]:
+        records: list[JobRecord] = []
+        with self._build_client() as client:
+            for idx, feed in enumerate(self.feeds):
+                url = feed["url"]
+                category = feed.get("category", "")
+                try:
+                    resp = client.get(url, headers={"Accept": "application/rss+xml, application/xml"})
+                    resp.raise_for_status()
+                    root = ET.fromstring(resp.text)
+                except Exception as exc:
+                    logger.warning("[%s] Skipping feed %s: %s", self.source_name, url, exc)
+                    continue
+
+                items = root.findall("./channel/item")
+                logger.info("[%s] Feed '%s': retrieved %d items.", self.source_name, category, len(items))
+                for item in items:
+                    raw_title = (item.findtext("title") or "").strip()
+                    if ":" in raw_title:
+                        company, title = [part.strip() for part in raw_title.split(":", 1)]
+                    else:
+                        company, title = "", raw_title
+
+                    link = (item.findtext("link") or "").strip()
+                    desc_html = item.findtext("description") or ""
+                    pub_date = (item.findtext("pubDate") or "").strip()
+                    region = (item.findtext("region") or "Remote").strip()
+
+                    records.append(
+                        JobRecord(
+                            job_id=make_job_fingerprint(self.source_name, title, company, link),
+                            source=self.source_name,
+                            title=title,
+                            company=company,
+                            location=region,
+                            raw_category=category,
+                            raw_tags=[category] if category else [],
+                            job_type="full_time",
+                            is_remote=True,
+                            seniority_raw="",
+                            description_text=html_to_text(desc_html),
+                            url=link,
+                            published_at=pub_date,
+                        )
+                    )
+
+                if idx < len(self.feeds) - 1:
+                    time.sleep(self.request_delay_seconds)
         return records
 

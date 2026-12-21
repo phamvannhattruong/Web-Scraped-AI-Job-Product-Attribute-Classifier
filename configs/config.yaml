@@ -15,11 +15,24 @@ scraper:
     arbeitnow:
       enabled: true
       url: "https://www.arbeitnow.com/api/job-board-api"
-      max_pages: 5
+      max_pages: 15
     jobicy:
       enabled: true
       url: "https://jobicy.com/api/v2/remote-jobs"
       count: 100
+    weworkremotely:
+      enabled: true
+      feeds:
+        - category: "Software Development"
+          url: "https://weworkremotely.com/categories/remote-programming-jobs.rss"
+        - category: "DevOps / Sysadmin"
+          url: "https://weworkremotely.com/categories/remote-devops-sysadmin-jobs.rss"
+        - category: "Design"
+          url: "https://weworkremotely.com/categories/remote-design-jobs.rss"
+        - category: "Product"
+          url: "https://weworkremotely.com/categories/remote-product-jobs.rss"
+        - category: "Sales & Marketing"
+          url: "https://weworkremotely.com/categories/remote-sales-and-marketing-jobs.rss"
   output_dir: "data/raw"
 
 validation:
@@ -47,7 +60,7 @@ training:
   cv_folds: 5
   optuna_trials: 20
   models_dir: "models"
-  min_promotion_f1_macro: 0.58
+  min_promotion_f1_macro: 0.65
 
 serving:
   host: "0.0.0.0"

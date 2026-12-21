@@ -58,12 +58,20 @@ def build_feature_transformer(
         sublinear_tf=True,
         dtype=np.float32,
     )
+    title_char_tfidf = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        max_features=max_features_title,
+        min_df=min_df,
+        sublinear_tf=True,
+        dtype=np.float32,
+    )
     desc_tfidf = TfidfVectorizer(
         ngram_range=(1, 2),
         max_features=max_features_desc,
         min_df=min_df,
+        max_df=0.85,
         sublinear_tf=True,
-        stop_words="english",
         dtype=np.float32,
     )
 
@@ -80,16 +88,29 @@ def build_feature_transformer(
                 ("svd", TruncatedSVD(n_components=svd_components, random_state=random_state)),
             ]
         )
-    else:
-        title_branch = title_tfidf
-        desc_branch = desc_tfidf
-
-    return ColumnTransformer(
-        transformers=[
+        transformers = [
             ("title_tfidf", title_branch, "title"),
             ("desc_tfidf", desc_branch, "description_text"),
             ("text_stats", stats_pipe, ["title", "description_text"]),
-        ],
+        ]
+        weights = {"title_tfidf": 1.5, "desc_tfidf": 1.0, "text_stats": 0.5}
+    else:
+        transformers = [
+            ("title_tfidf", title_tfidf, "title"),
+            ("title_char_tfidf", title_char_tfidf, "title"),
+            ("desc_tfidf", desc_tfidf, "description_text"),
+            ("text_stats", stats_pipe, ["title", "description_text"]),
+        ]
+        weights = {
+            "title_tfidf": 1.8,
+            "title_char_tfidf": 1.2,
+            "desc_tfidf": 1.0,
+            "text_stats": 0.3,
+        }
+
+    return ColumnTransformer(
+        transformers=transformers,
+        transformer_weights=weights,
         remainder="drop",
     )
 
