@@ -19,6 +19,7 @@ import numpy as np
 import optuna
 import pandas as pd
 from mlflow import MlflowClient
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -33,6 +34,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
+from sklearn.svm import LinearSVC
 from sklearn.utils.class_weight import compute_sample_weight
 from xgboost import XGBClassifier
 
@@ -54,6 +56,14 @@ def build_estimator(model_name: str, random_state: int, params: dict[str, Any] |
             class_weight="balanced",
             random_state=random_state,
         )
+    if model_name == "linear_svc":
+        base_svc = LinearSVC(
+            C=float(p.get("C", 1.0)),
+            class_weight="balanced",
+            random_state=random_state,
+            max_iter=3000,
+        )
+        return CalibratedClassifierCV(estimator=base_svc, cv=3, method="sigmoid")
     if model_name == "hist_gradient_boosting":
         return HistGradientBoostingClassifier(
             max_iter=int(p.get("max_iter", 200)),
@@ -181,6 +191,8 @@ def tune_hyperparameters(
         }
         if model_name == "logistic_regression":
             params["C"] = trial.suggest_float("C", 0.1, 15.0, log=True)
+        elif model_name == "linear_svc":
+            params["C"] = trial.suggest_float("C", 0.05, 10.0, log=True)
         elif model_name == "hist_gradient_boosting":
             params["max_iter"] = trial.suggest_int("max_iter", 100, 350, step=50)
             params["learning_rate"] = trial.suggest_float("learning_rate", 0.02, 0.15, log=True)
@@ -300,7 +312,7 @@ def run_training(config_path: str | Path = "configs/config.yaml") -> dict[str, A
     mlflow.set_experiment(train_cfg.get("experiment_name", "job-role-classification"))
 
     cv_folds = int(train_cfg.get("cv_folds", 5))
-    baseline_families = ["logistic_regression", "hist_gradient_boosting", "xgboost"]
+    baseline_families = ["logistic_regression", "linear_svc", "hist_gradient_boosting", "xgboost"]
     results: list[dict[str, Any]] = []
 
     logger.info("Starting baseline comparison across %s (%d-fold CV)...", baseline_families, cv_folds)
