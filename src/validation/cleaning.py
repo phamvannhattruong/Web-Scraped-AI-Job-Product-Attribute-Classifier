@@ -8,6 +8,7 @@ import pandas as pd
 ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "data_ai": (
         "data",
+        "daten",
         "machine learning",
         "artificial intelligence",
         "ai",
@@ -17,6 +18,7 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
         "deep learning",
         "bi",
         "scientist",
+        "business intelligence",
     ),
     "devops_cloud": (
         "devops",
@@ -29,11 +31,16 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
         "cyber",
         "network",
         "kubernetes",
+        "system administration",
+        "system and network",
+        "it infrastructure",
     ),
     "software_engineering": (
         "software",
+        "softwareentwicklung",
         "engineering",
         "developer",
+        "entwickler",
         "programming",
         "backend",
         "frontend",
@@ -43,6 +50,7 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
         "qa",
         "test",
         "web dev",
+        "tech lead",
     ),
     "product_design": (
         "product",
@@ -51,13 +59,18 @@ ROLE_KEYWORDS: dict[str, tuple[str, ...]] = {
         "ui",
         "marketing",
         "sales",
+        "vertrieb",
         "growth",
         "customer",
         "support",
         "writing",
         "hr",
+        "human resources",
         "finance",
+        "accounting",
         "business",
+        "operations",
+        "project management",
     ),
 }
 
@@ -114,9 +127,18 @@ def clean_jobs_dataframe(
     out["location"] = out["location"].fillna("").map(normalize_text)
     out["description_text"] = out["description_text"].fillna("").map(normalize_text)
 
-    # Filter out low-quality or empty postings
-    mask = (out["title"].str.len() >= min_title_length) & (
-        out["description_text"].str.len() >= min_description_length
+    # Filter out low-quality, empty, or unlabeled postings (prevents unlabeled rows contaminating 'other')
+    has_category = out["raw_category"].fillna("").astype(str).str.strip().str.len() > 0
+    if "raw_tags" in out.columns:
+        has_tags = out["raw_tags"].map(lambda t: isinstance(t, (list, tuple)) and len(t) > 0)
+        has_metadata = has_category | has_tags
+    else:
+        has_metadata = has_category
+
+    mask = (
+        (out["title"].str.len() >= min_title_length)
+        & (out["description_text"].str.len() >= min_description_length)
+        & has_metadata
     )
     out = out.loc[mask].copy()
 
