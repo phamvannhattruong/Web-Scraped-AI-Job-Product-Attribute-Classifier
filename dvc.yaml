@@ -18,3 +18,17 @@ stages:
       - data/processed/test.parquet
       - data/reference/reference_data.parquet
 
+  train:
+    cmd: python -m src.models.train --config configs/config.yaml
+    deps:
+      - src/features/
+      - src/models/
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+      - configs/config.yaml
+    outs:
+      - models/champion_pipeline.joblib
+    metrics:
+      - models/metrics.json:
+          cache: false
+
