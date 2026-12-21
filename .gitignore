@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing & linting
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Data & ML artifacts (tracked by DVC / MLflow, not Git)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/reference/*
+!data/reference/.gitkeep
+models/*
+!models/.gitkeep
+mlruns/
+mlartifacts/
+*.db
+*.sqlite3
+
+# Monitoring reports
+monitoring/reports/*
+!monitoring/reports/.gitkeep
+
+# Environment & IDE
+.env
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+

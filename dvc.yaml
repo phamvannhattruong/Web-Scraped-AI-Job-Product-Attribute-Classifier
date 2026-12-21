@@ -1,0 +1,20 @@
+stages:
+  scrape:
+    cmd: python -m src.scraper.run_scrape --config configs/config.yaml
+    deps:
+      - src/scraper/
+      - configs/config.yaml
+    outs:
+      - data/raw/jobs_latest.parquet
+
+  validate_and_clean:
+    cmd: python -m src.validation.run_validation --config configs/config.yaml
+    deps:
+      - src/validation/
+      - data/raw/jobs_latest.parquet
+      - configs/config.yaml
+    outs:
+      - data/processed/train.parquet
+      - data/processed/test.parquet
+      - data/reference/reference_data.parquet
+
