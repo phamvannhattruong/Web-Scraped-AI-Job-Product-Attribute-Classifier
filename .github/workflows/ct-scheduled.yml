@@ -1,0 +1,40 @@
+name: Continuous Training (Weekly Scrape & Retrain)
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Every Monday at 03:00 UTC
+  workflow_dispatch:
+
+jobs:
+  scrape-validate-train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Scrape latest job postings
+        run: python -m src.scraper.run_scrape --config configs/config.yaml
+
+      - name: Validate & clean dataset
+        run: python -m src.validation.run_validation --config configs/config.yaml
+
+      - name: Train & evaluate models
+        run: python -m src.models.train --config configs/config.yaml
+
+      - name: Upload evaluation metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-metrics
+          path: models/metrics.json
+
